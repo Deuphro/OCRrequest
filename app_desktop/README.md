@@ -51,6 +51,28 @@ qu'à double-cliquer dessus (aucun Node.js ni installation requise).
 > Alternative si vous travaillez déjà depuis un disque local :
 > `npm install && npm run dist` directement dans `app_desktop`.
 
+## Distribution automatique via GitHub Actions (recommandé)
+
+Si le dépôt est hébergé sur GitHub, le workflow `.github/workflows/release.yml`
+construit l'`.exe` automatiquement sur une machine Windows de GitHub à chaque
+`git push` :
+
+1. **Artifact** (onglet *Actions*) : le `.exe` est joint à chaque build —
+   téléchargeable sans rien installer de plus.
+2. **Release** : poussez une balise de version, GitHub crée la page de
+   téléchargement avec l'`.exe` joint :
+
+   ```powershell
+   git tag v1.0.0
+   git push origin master --tags
+   ```
+
+   → lien direct à donner aux collègues :
+   `https://github.com/<compte>/<depot>/releases/latest`
+
+Ce workflow ne nécessite aucun secret, aucune clé : il compile le code public
+du dépôt ; la clé API reste uniquement côté utilisateur (⚙️ Réglages).
+
 ## Où sont stockées les données ?
 
 Par défaut, chaque utilisateur a son propre dossier de données
