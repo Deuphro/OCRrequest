@@ -1,0 +1,41 @@
+{
+  "name": "albert-ocr-desktop",
+  "version": "1.0.0",
+  "description": "Application de bureau pour l'OCR d'images via l'API Albert (LightOnOCR).",
+  "main": "main.js",
+  "author": "Frod",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --win dir",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "fr.frod.albertocr",
+    "productName": "Albert OCR Desktop",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "renderer/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Albert-OCR-Desktop-${version}.exe"
+    }
+  }
+}

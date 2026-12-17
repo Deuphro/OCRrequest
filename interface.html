@@ -1,0 +1,248 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Albert LightOnOCR - Interface de scan</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background: #f5f7fa; color: #1a1a1a; }
+  header { background: #0d6efd; color: #fff; padding: 1rem 2rem; }
+  header h1 { margin: 0; font-size: 1.25rem; }
+  header p { margin: 0.25rem 0 0; opacity: 0.9; font-size: 0.9rem; }
+  main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+  .toolbar { display: flex; gap: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: center; }
+  .drop-zone { border: 2px dashed #94a3b8; border-radius: 12px; padding: 2rem; text-align: center; background: #fff; cursor: pointer; transition: border-color 0.2s; }
+  .drop-zone:hover, .drop-zone.dragover { border-color: #0d6efd; background: #eff6ff; }
+  .drop-zone p { margin: 0; color: #64748b; }
+  .drop-zone strong { color: #0d6efd; }
+  .file-list { display: grid; gap: 1rem; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+  .card .header { flex-direction: row; justify-content: space-between; align-items: center; }
+  .card h3 { margin: 0; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 400px; }
+  .card .meta { font-size: 0.85rem; color: #64748b; display: flex; gap: 1rem; flex-wrap: wrap; }
+  .badge { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+  .badge.processing { background: #e2e8f0; color: #475569; }
+  .badge.success { background: #dcfce7; color: #166534; }
+  .badge.error { background: #fee2e2; color: #991b1b; }
+  .actions { display: flex; gap: 0.5rem; }
+  button { border: none; border-radius: 8px; padding: 0.5rem 1rem; font-size: 0.9rem; cursor: pointer; transition: opacity 0.2s; }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: #0d6efd; color: #fff; }
+  .btn-outline { background: transparent; border: 1px solid #cbd5e1; color: #475569; }
+  .btn-download { background: #198754; color: #fff; }
+  .btn-delete { background: #dc3545; color: #fff; }
+  .btn-view-md { background: #6c757d; color: #fff; }
+  .md-section { margin-top: 1rem; border-top: 1px solid #e2e8f0; padding-top: 1rem; display: none; }
+  .md-section.visible { display: block; }
+  .md-section pre { background: #0d1117; color: #c9d1d9; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; max-height: 500px; overflow-y: auto; }
+  .md-section h4 { margin: 0 0 0.5rem; font-size: 0.9rem; color: #475569; }
+  .empty { text-align: center; color: #64748b; padding: 3rem 1rem; }
+  .alert { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem; }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #cbd5e1; border-top-color: #0d6efd; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 0.5rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>📄 Albert LightOnOCR</h1>
+  <p>Interface de scan d'images et export Markdown (.md)</p>
+</header>
+<main>
+  <div id="alert-box" class="alert" style="display:none;"></div>
+  <div class="toolbar">
+    <div class="drop-zone" id="dropZone">
+      <p><strong>📎 Sélectionner ou déposer des images</strong><br>(jpg, jpeg, png, webp)</p>
+      <input type="file" id="fileInput" multiple accept="image/*" style="display:none;">
+    </div>
+    <label style="display:flex; align-items:center; gap:0.5rem;">
+      <span>Modèle :</span>
+      <select id="modelSelect" style="padding:0.4rem; border-radius:6px; border:1px solid #cbd5e1;">
+        <option value="lightonocr-3-4b" selected>lightonocr-3-4b</option>
+      </select>
+    </label>
+    <div id="apiKeyStatus" style="font-size:0.85rem; color:#64748b;"></div>
+  </div>
+  <div id="fileList" class="file-list">
+    <div class="empty">Aucun fichier scanné pour le moment.</div>
+  </div>
+</main>
+<script>
+  var dropZone = document.getElementById('dropZone');
+  var fileInput = document.getElementById('fileInput');
+  var fileList = document.getElementById('fileList');
+  var alertBox = document.getElementById('alert-box');
+  var apiKeyStatus = document.getElementById('apiKeyStatus');
+  // Point d'entrée de l'API Node (serveur albert_ocr_gui.js). Adapter si le port change.
+  var API_BASE = 'http://127.0.0.1:3000';
+
+  // Aide au diagnostic : affiche quelle origine sert la page (3000 = serveur OCR, 5500 = Live Server)
+  var originTag = document.createElement('span');
+  originTag.style.cssText = 'display:inline-block;margin-left:1rem;font-size:0.8rem;opacity:0.85;';
+  originTag.textContent = 'page servie par : ' + window.location.origin;
+  document.querySelector('header p').appendChild(originTag);
+
+  fetch(API_BASE + '/api/results')
+    .then(function(r) { return r.json(); })
+    .then(function() {
+      apiKeyStatus.textContent = '✅ Connecté au serveur OCR';
+      loadResults();
+    })
+    .catch(function(err) {
+      apiKeyStatus.textContent = '❌ Serveur non joignable (' + API_BASE + ')';
+      showAlert('Le serveur OCR ne répond pas (' + API_BASE + '). Erreur : ' + err.message + '. Vérifiez qu\'il est démarré et que ALBERT_API_KEY est définie.', true);
+    });
+
+  function showAlert(msg, isError) {
+    alertBox.textContent = msg;
+    alertBox.style.display = 'block';
+    alertBox.style.background = isError ? '#fee2e2' : '#dcfce7';
+    alertBox.style.borderColor = isError ? '#fca5a5' : '#86efac';
+    alertBox.style.color = isError ? '#991b1b' : '#166534';
+    setTimeout(function() { alertBox.style.display = 'none'; }, 5000);
+  }
+
+  function loadResults() {
+    fetch(API_BASE + '/api/results')
+      .then(function(r) { return r.json(); })
+      .then(function(list) { renderList(list); })
+      .catch(function(err) { showAlert('Erreur lors du chargement des résultats : ' + err.message, true); });
+  }
+
+  function renderList(list) {
+    if (list.length === 0) {
+      fileList.innerHTML = '<div class="empty">Aucun fichier scanné pour le moment.</div>';
+      return;
+    }
+    fileList.innerHTML = '';
+    list.forEach(function(item) {
+      var card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.id = item.id;
+      var date = new Date(item.createdAt).toLocaleString('fr-FR');
+      var statusBadge = '<span class="badge ' + item.status + '">' + item.status + '</span>';
+      var actions = '';
+      if (item.status === 'success') {
+        actions = '<button class="btn-view-md" onclick="toggleMD(\'' + item.id + '\')">Voir le Markdown</button> ' +
+                  '<button class="btn-download" onclick="downloadMD(\'' + item.id + '\')">Télécharger .md</button> ' +
+                  '<button class="btn-delete" onclick="deleteResult(\'' + item.id + '\')">Supprimer</button>';
+      } else if (item.status === 'error') {
+        actions = '<span class="badge error">Erreur: ' + (item.error || 'inconnu') + '</span> <button class="btn-delete" onclick="deleteResult(\'' + item.id + '\')">Supprimer</button>';
+      } else {
+        actions = '<span class="badge processing">Traitement en cours...</span>';
+      }
+      card.innerHTML = '<div class="header">' +
+        '<div>' +
+        '<h3 title="' + escapeHtml(item.filename) + '">' + escapeHtml(item.filename) + '</h3>' +
+        '<div class="meta">' +
+        '<span>' + date + '</span>' +
+        '<span>' + item.model + '</span>' +
+        statusBadge +
+        '</div>' +
+        '</div>' +
+        '<div class="actions">' + actions + '</div>' +
+        '</div>' +
+        '<div id="md-' + item.id + '" class="md-section">' +
+        '<h4>Contenu Markdown</h4>' +
+        '<pre id="md-content-' + item.id + '">Chargement...</pre>' +
+        '<div style="margin-top:0.5rem;">' +
+        '<button class="btn-download" onclick="downloadMD(\'' + item.id + '\')">Télécharger le .md</button> ' +
+        '<button class="btn-outline" onclick="toggleMD(\'' + item.id + '\')">Masquer</button>' +
+        '</div>' +
+        '</div>';
+      fileList.appendChild(card);
+    });
+  }
+
+  function toggleMD(id) {
+    var section = document.getElementById('md-' + id);
+    if (!section) return;
+    if (section.classList.contains('visible')) {
+      section.classList.remove('visible');
+      return;
+    }
+    fetch(API_BASE + '/api/result/' + id)
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var pages = data.pages || [];
+        var md = pages.map(function(p, i) { return '# Page ' + (p.index || i + 1) + '\n\n' + (p.markdown || ''); }).join('\n\n---\n\n');
+        document.getElementById('md-content-' + id).textContent = md || '(aucune page retournée)';
+        section.classList.add('visible');
+      })
+      .catch(function(err) {
+        document.getElementById('md-content-' + id).textContent = 'Erreur : ' + err.message;
+        section.classList.add('visible');
+      });
+  }
+
+  function downloadMD(id) {
+    window.location.href = API_BASE + '/api/download/' + id;
+  }
+
+  function deleteResult(id) {
+    if (!confirm('Supprimer ce résultat ?')) return;
+    fetch(API_BASE + '/api/result/' + id, { method: 'DELETE' })
+      .then(function(r) { return r.json(); })
+      .then(function() { loadResults(); })
+      .catch(function(err) { showAlert('Erreur suppression : ' + err.message, true); });
+  }
+
+  async function handleFiles(files) {
+    var model = document.getElementById('modelSelect').value;
+    for (var i = 0; i < files.length; i++) {
+      var file = files[i];
+      if (!file.type.startsWith('image/')) continue;
+      var base64 = await fileToBase64(file);
+      await scanFile(file.name, base64, file.type, model);
+    }
+    loadResults();
+  }
+
+  function fileToBase64(file) {
+    return new Promise(function(resolve, reject) {
+      var reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = function() {
+        var dataUrl = reader.result;
+        var base64 = dataUrl.split(',')[1];
+        resolve(base64);
+      };
+      reader.onerror = reject;
+    });
+  }
+
+  async function scanFile(filename, base64, mime, model) {
+    try {
+      var res = await fetch(API_BASE + '/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: filename, base64: base64, mime: mime, model: model }),
+      });
+      var data = await res.json();
+      if (data.status === 'error') {
+        showAlert('Erreur sur ' + filename + ': ' + (data.error || 'inconnu'), true);
+      }
+    } catch (err) {
+      showAlert('Erreur réseau : ' + err.message, true);
+    }
+  }
+
+  dropZone.addEventListener('click', function() { fileInput.click(); });
+  dropZone.addEventListener('dragover', function(e) { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', function() { dropZone.classList.remove('dragover'); });
+  dropZone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    handleFiles(Array.from(e.dataTransfer.files));
+  });
+  fileInput.addEventListener('change', function(e) { handleFiles(Array.from(e.target.files)); });
+
+  function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+</script>
+</body>
+</html>

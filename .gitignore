@@ -1,0 +1,35 @@
+# ---------------------------------------------------------------
+#  Albert OCR (albert_ocr.js / serveur web / app_desktop)
+# ---------------------------------------------------------------
+
+# Dépendances Node
+node_modules/
+
+# Electron-builder : sorties de build (l'exe portable est régénéré par build-local.ps1)
+app_desktop/release/
+release/
+dist/
+out/
+
+# Journaux (serveur web)
+*.log
+server_err.log
+server_out.log
+
+# Données générées : résultats OCR (index.json, .md, .json)
+ocr_results/
+/27141e1c-f1b9-4a53-97dc-1cfbab965edd.md
+
+# Variables d'environnement / secrets éventuels
+.env
+.env.*
+!.env.example
+
+# Windows / macOS / éditeurs
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
