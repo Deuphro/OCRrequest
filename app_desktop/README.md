@@ -54,13 +54,13 @@ qu'à double-cliquer dessus (aucun Node.js ni installation requise).
 ## Distribution automatique via GitHub Actions (recommandé)
 
 Si le dépôt est hébergé sur GitHub, le workflow `.github/workflows/release.yml`
-construit l'`.exe` automatiquement sur une machine Windows de GitHub à chaque
-`git push` :
+construit l'application pour les **trois plateformes en parallèle** (Windows,
+macOS, Linux) sur des machines gérées par GitHub à chaque `git push` :
 
-1. **Artifact** (onglet *Actions*) : le `.exe` est joint à chaque build —
-   téléchargeable sans rien installer de plus.
+1. **Artifact** (onglet *Actions*) : un binaire par plateforme est joint à
+   chaque build (`Albert-OCR-Desktop (Windows)`, `(macOS)`, `(Linux)`).
 2. **Release** : poussez une balise de version, GitHub crée la page de
-   téléchargement avec l'`.exe` joint :
+   téléchargement avec tous les binaires joints :
 
    ```powershell
    git tag v1.0.0

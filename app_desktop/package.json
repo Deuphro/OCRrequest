@@ -8,7 +8,9 @@
   "scripts": {
     "start": "electron .",
     "pack": "electron-builder --win dir",
-    "dist": "electron-builder --win portable"
+    "dist": "electron-builder --win portable",
+    "dist:mac": "electron-builder --mac zip",
+    "dist:linux": "electron-builder --linux AppImage"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -36,6 +38,20 @@
         }
       ],
       "artifactName": "Albert-OCR-Desktop-${version}.exe"
+    },
+    "mac": {
+      "target": [
+        "zip"
+      ],
+      "artifactName": "Albert-OCR-Desktop-${version}-mac.${ext}",
+      "category": "public.app-category.utilities"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "artifactName": "Albert-OCR-Desktop-${version}-linux.${ext}",
+      "category": "Utility"
     }
   }
 }

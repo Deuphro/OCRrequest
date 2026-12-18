@@ -1,18 +1,19 @@
 # ============================================================
-#  release.yml — Build & distribution automatique de l'exe
+#  release.yml — Build & distribution automatique
 #
-#  Ce workflow transforme chaque push en build Windows :
-#    - le .exe portable est construit sur une machine Windows gérée par GitHub
-#    - il est joint comme "artifact" (onglet Actions > build)
-#    - si le push est une balise vX.Y.Z (git tag v1.0.0 && git push --tags),
-#      une Release GitHub est créée avec le .exe joint → lien de
-#      téléchargement direct pour les collègues.
+#  À chaque push, ce workflow construit l'application pour les
+#  trois plateformes en parallèle (Windows, macOS, Linux) :
+#    - le binaire est joint comme "artifact" (onglet Actions)
+#    - si le push est une balise vX.Y.Z (git tag v1.0.0 &&
+#      git push --tags), une Release GitHub est créée avec TOUS
+#      les binaires joints → un seul lien de téléchargement
+#      pour les collègues, quelle que soit leur machine.
 #
-#  Déclenchement manuel possible aussi : onglet Actions > "Build & Release"
+#  Déclenchement manuel : onglet Actions > "Build & Release"
 #  > bouton "Run workflow".
 # ============================================================
 
-name: Build & Release (exe)
+name: Build & Release
 
 on:
   push:
@@ -25,7 +26,28 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    name: Build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            command: npm run dist
+            artifact: Albert-OCR-Desktop (Windows)
+            artifact_path: app_desktop/release/*.exe
+          - os: macos-latest
+            command: npx electron-builder --mac zip
+            artifact: Albert-OCR-Desktop (macOS)
+            artifact_path: app_desktop/release/*.zip
+          - os: ubuntu-latest
+            command: npx electron-builder --linux AppImage
+            artifact: Albert-OCR-Desktop (Linux)
+            artifact_path: app_desktop/release/*.AppImage
+    runs-on: ${{ matrix.os }}
+    env:
+      # Aucun certificat de signature dans le dépôt : les binaires sont
+      # produits non signés (le système d'exploitation peut le signaler).
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
     defaults:
       run:
         working-directory: app_desktop
@@ -43,19 +65,19 @@ jobs:
       - name: Installation des dépendances (npm ci)
         run: npm ci --no-audit --no-fund
 
-      - name: Construction du .exe portable
-        run: npm run dist
+      - name: Construction du binaire
+        run: ${{ matrix.command }}
 
       - name: Mise à disposition en artifact (onglet Actions)
         uses: actions/upload-artifact@v4
         with:
-          name: Albert-OCR-Desktop
-          path: app_desktop/release/*.exe
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact_path }}
           if-no-files-found: error
 
       - name: Publication de la Release GitHub (si balise v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: app_desktop/release/*.exe
+          files: app_desktop/release/*
           generate_release_notes: true

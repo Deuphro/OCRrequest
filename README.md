@@ -18,14 +18,16 @@ Ce dépôt contient plusieurs façons d'utiliser l'OCR d'images avec l'API
 ## Distribution de l'application desktop
 
 Dès que le dépôt est hébergé sur **GitHub**, un workflow automatique
-(`.github/workflows/release.yml`) construit l'`.exe` portable pour Windows à
-chaque `git push` :
+(`.github/workflows/release.yml`) construit l'application pour les **trois
+plateformes en parallèle** (Windows, macOS, Linux) à chaque `git push` :
 
 - **Téléchargement direct après chaque build** : onglet *Actions* du dépôt →
-  build le plus récent → section *Artifacts* → `Albert-OCR-Desktop`.
+  build le plus récent → section *Artifacts* → `Albert-OCR-Desktop (Windows)`,
+  `(macOS)` ou `(Linux)`.
 - **Page de téléchargement officielle pour les collègues** : il suffit de
   créer une **balise de version** et la *Release* est générée automatiquement
-  avec l'`.exe` joint :
+  avec tous les binaires joints (`.exe` Windows, `.zip` macOS,
+  `.AppImage` Linux) :
 
   ```powershell
   git tag v1.0.0
