@@ -1,9 +1,12 @@
 # Albert OCR Desktop
 
-Application **desktop Windows** pour l'OCR d'images via l'API
+Application **desktop** (Windows, macOS, Linux) pour l'OCR d'images via l'API
 [Albert (LightOnOCR)](https://albert.api.etalab.gouv.fr/v1/chat/completions).
 Elle reprend les fonctions du serveur web `albert_ocr_gui.js` existant, mais
 sans serveur ni navigateur : on double-clique sur l'application.
+
+> Fait partie du dépôt [Albert OCR](../../README.md). La version la plus à jour
+> est distribuée via la section [Releases](https://github.com/Deuphro/OCRrequest/releases).
 
 ## Fonctionnalités
 
